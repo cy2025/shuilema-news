@@ -1,0 +1,9 @@
+{
+  "name": "shuilema-news",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.ts --out out",
+    "test": "node --test"
+  }
+}

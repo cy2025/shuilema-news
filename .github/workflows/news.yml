@@ -1,0 +1,46 @@
+name: 更新新闻
+
+on:
+  schedule:
+    # 每半小时一次。避开整点，GitHub 在整点最容易排队。
+    - cron: '7,37 * * * *'
+  # 改了规则或来源就马上跑一次，不用等半小时。
+  push:
+    branches: [main]
+    paths: ['*.ts', '.github/workflows/news.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: news
+
+permissions:
+  contents: write
+
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: 取回上次的记录
+        run: |
+          mkdir -p out
+          if git fetch --depth=1 origin feed; then
+            git show FETCH_HEAD:articles.json > out/articles.json || rm -f out/articles.json
+          fi
+
+      - name: 收集和挑选
+        run: node build.ts --out out
+
+      # feed 分支只放两个生成的文件，每次整个替换，不留历史，也不影响代码分支。
+      - name: 发布到 feed 分支
+        run: |
+          articles=$(git hash-object -w out/articles.json)
+          news=$(git hash-object -w out/news.json)
+          tree=$(printf '100644 blob %s\tarticles.json\n100644 blob %s\tnews.json\n' "$articles" "$news" | git mktree)
+          commit=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -m '更新新闻')
+          git push --force origin "$commit:refs/heads/feed"
