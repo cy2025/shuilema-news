@@ -3,7 +3,7 @@ name: 更新新闻
 on:
   schedule:
     # 每半小时一次。避开整点，GitHub 在整点最容易排队。
-    - cron: '7,37 * * * *'
+    - cron: '13,43 * * * *'
   # 改了规则或来源就马上跑一次，不用等半小时。
   push:
     branches: [main]
